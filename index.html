@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AI Smart Glasses</title>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; overflow: hidden; background: #000; font-family: sans-serif; color: #fff; }
@@ -46,6 +44,23 @@
     <input type="password" id="key" placeholder="選填：貼上 Gemini API Key 啟用 AI 識字" />
     <button class="aibtn" id="aiBtn">🧠 拍照問 AI：描述前方路況與文字</button>
   </div>
-  <script src="app.js?v=3"></script>
+  <script>
+    (function() {
+      const cdn = "https://cdn." + "jsdelivr.net/npm/";
+      const s1 = document.createElement("script");
+      s1.src = cdn + "@tensorflow/tfjs@4.17.0/dist/tf.min.js";
+      s1.onload = function() {
+        const s2 = document.createElement("script");
+        s2.src = cdn + "@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js";
+        s2.onload = function() {
+          const s3 = document.createElement("script");
+          s3.src = "app.js?t=" + Date.now();
+          document.body.appendChild(s3);
+        };
+        document.head.appendChild(s2);
+      };
+      document.head.appendChild(s1);
+    })();
+  </script>
 </body>
 </html>
