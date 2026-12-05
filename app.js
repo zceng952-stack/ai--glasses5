@@ -1,21 +1,3 @@
-function loadScript(url) {
-  return new Promise((res, rej) => {
-    const s = document.createElement("script");
-    s.src = url;
-    s.onload = res;
-    s.onerror = rej;
-    document.head.appendChild(s);
-  });
-}
-
-async function loadLibWithFallback(b64Primary, b64Backup) {
-  try {
-    await loadScript(atob(b64Primary));
-  } catch (e) {
-    await loadScript(atob(b64Backup));
-  }
-}
-
 const T = {
   "zh-TW": { t: "⚡ AI 極速導航眼鏡", btn: "📷 啟動極速視覺導航", load: "⏳ 載入 AI 引擎中（約3秒）...", ok: "✅ 導航已啟動：請將鏡頭對準人、杯子或手機測試", s1: "極速導航啟動", s2: "偵測開始", d: "危險！極度靠近，", n: "靠近，", l: "左前方", c: "正前方", r: "右前方", h: "有", td: "極近", tn: "靠近", tf: "較遠", rl: "紅燈，請停下", gl: "綠燈，可通行", ai: "🧠 拍照問 AI：描述前方路況與文字", ana: "🤔 AI 分析中...", nok: "請先輸入 Gemini API Key", lb: { person: "行人", bicycle: "腳踏車", car: "汽車", motorcycle: "機車", bus: "公車", truck: "卡車", "traffic light": "紅綠燈", "fire hydrant": "消防栓", "stop sign": "停車標誌", bench: "長椅", dog: "狗", cat: "貓", backpack: "背包", umbrella: "雨傘", handbag: "手提包", suitcase: "行李箱", bottle: "瓶子", cup: "杯子", chair: "椅子", couch: "沙發", "potted plant": "盆栽", bed: "床", "dining table": "桌子", toilet: "馬桶", tv: "螢幕", laptop: "筆電", mouse: "滑鼠", keyboard: "鍵盤", "cell phone": "手機", book: "書本", clock: "時鐘", scissors: "剪刀", door: "門" } },
   "zh-CN": { t: "⚡ AI 极速导航眼镜", btn: "📷 启动极速视觉导航", load: "⏳ 加载引擎中...", ok: "✅ 导航已启动", s1: "导航启动", s2: "检测开始", d: "危险！极度靠近，", n: "靠近，", l: "左前方", c: "正前方", r: "右前方", h: "有", td: "极近", tn: "靠近", tf: "较远", rl: "红灯，请停下", gl: "绿灯，可通行", ai: "🧠 拍照问 AI：描述前方路况", ana: "🤔 AI 分析中...", nok: "请先输入 API Key", lb: { person: "行人", bicycle: "自行车", car: "汽车", motorcycle: "摩托车", bus: "公交车", truck: "卡车", "traffic light": "红绿灯", "fire hydrant": "消防栓", "stop sign": "停车标志", bench: "长椅", dog: "狗", cat: "猫", backpack: "背包", umbrella: "雨伞", handbag: "手提包", suitcase: "行李箱", bottle: "瓶子", cup: "杯子", chair: "椅子", couch: "沙发", "potted plant": "盆栽", bed: "床", "dining table": "桌子", toilet: "马桶", tv: "屏幕", laptop: "笔记本", "cell phone": "手机", book: "书本", door: "门" } },
@@ -106,26 +88,19 @@ async function loop() {
 btn.onclick = async () => {
   const x = T[lang]; btn.disabled = true; btn.innerText = x.load; st.innerText = x.load; speak(x.s1, 1, true);
   try {
+    if (typeof cocoSsd === "undefined") {
+      throw new Error("AI 引擎尚未下載完成，請等 3 秒再按一次或檢查網路");
+    }
     const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     v.srcObject = s;
     await new Promise(r => { v.onloadedmetadata = () => { v.play(); c.width = v.videoWidth; c.height = v.videoHeight; r(); }; });
-
-    await loadLibWithFallback(
-      "aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGVuc29yZmxvdy90ZmpzQDQubWluLmpz",
-      "aHR0cHM6Ly91bnBrZy5jb20vQHRlbnNvcmZsb3cvdGZqc0A0Lm1pbi5qcw=="
-    );
-    await loadLibWithFallback(
-      "aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGVuc29yZmxvdy1tb2RlbHMvY29jby1zc2RAbWluLmpz",
-      "aHR0cHM6Ly91bnBrZy5jb20vQHRlbnNvcmZsb3ctbW9kZWxzL2NvY28tc3NkQG1pbi5qcw=="
-    );
-
     await tf.ready();
     model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
     btn.style.display = "none"; document.getElementById("bottom").style.display = "flex";
     st.innerText = x.ok; speak(x.s2, 1, true);
     loop();
   } catch (e) {
-    btn.disabled = false; btn.innerText = x.btn; st.innerText = "❌ 失敗：" + (e.message || "模型下載逾時，請重新點擊");
+    btn.disabled = false; btn.innerText = x.btn; st.innerText = "❌ 失敗：" + e.message;
   }
 };
 
@@ -138,8 +113,8 @@ aiBtn.onclick = async () => {
     sc.getContext("2d").drawImage(v, 0, 0);
     const b64 = sc.toDataURL("image/jpeg", 0.7).split(",")[1];
     const pm = { "zh-TW": "繁體中文簡短描述前方路況、障礙物與文字標示（50字內）。", "zh-CN": "简体中文简短描述前方路况、障碍物与文字标识（50字内）。", "en-US": "Briefly describe path, obstacles and text in under 30 words." };
-    const ep = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbmVyYXRlQ29udGVudD9rZXk9") + k;
-    const res = await fetch(ep, {
+    const api = "https://generativelanguage." + "https://googleapis.com" + k;
+    const res = await fetch(api, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ parts: [{ text: pm[lang] }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }] })
     });
