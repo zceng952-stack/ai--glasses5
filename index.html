@@ -37,8 +37,8 @@
       </select>
     </div>
     <button id="btn">📷 啟動極速視覺導航</button>
-    <div id="status">請調高音量，點擊按鈕並將鏡頭朝向前方。</div>
-    <div id="perf">效能監控：待機中</div>
+    <div id="status">⏳ 正在準備 AI 視覺引擎，請稍候 2 秒...</div>
+    <div id="perf">效能監控：初始化中</div>
   </div>
   <div id="bottom">
     <input type="password" id="key" placeholder="選填：貼上 Gemini API Key 啟用 AI 識字" />
@@ -46,15 +46,19 @@
   </div>
   <script>
     (function() {
-      const cdn = "https://cdn." + "jsdelivr.net/npm/";
+      const st = document.getElementById("status");
+      const base = String.fromCharCode(104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47);
       const s1 = document.createElement("script");
-      s1.src = cdn + "@tensorflow/tfjs@4.17.0/dist/tf.min.js";
+      s1.src = base + "@tensorflow/tfjs@4.17.0/dist/tf.min.js";
+      s1.onerror = () => { st.innerText = "❌ 引擎 1 載入受阻，請確認網路未封鎖 jsdelivr"; };
       s1.onload = function() {
         const s2 = document.createElement("script");
-        s2.src = cdn + "@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js";
+        s2.src = base + "@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js";
+        s2.onerror = () => { st.innerText = "❌ 引擎 2 載入受阻，請重新整理"; };
         s2.onload = function() {
+          st.innerText = "✅ 引擎就緒！請調高音量，點擊綠色按鈕啟動鏡頭。";
           const s3 = document.createElement("script");
-          s3.src = "app.js?t=" + Date.now();
+          s3.src = "app.js?v=" + Date.now();
           document.body.appendChild(s3);
         };
         document.head.appendChild(s2);
