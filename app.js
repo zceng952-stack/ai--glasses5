@@ -1,16 +1,24 @@
-function loadLib(b64Url) {
+function loadScript(url) {
   return new Promise((res, rej) => {
     const s = document.createElement("script");
-    s.src = atob(b64Url);
+    s.src = url;
     s.onload = res;
-    s.onerror = () => rej(new Error("模型庫載入失敗，請檢查網路"));
+    s.onerror = rej;
     document.head.appendChild(s);
   });
 }
 
+async function loadLibWithFallback(b64Primary, b64Backup) {
+  try {
+    await loadScript(atob(b64Primary));
+  } catch (e) {
+    await loadScript(atob(b64Backup));
+  }
+}
+
 const T = {
-  "zh-TW": { t: "⚡ AI 極速導航眼鏡", btn: "📷 啟動極速視覺導航", load: "⏳ 載入 AI 引擎中（約3秒）...", ok: "✅ 導航已啟動：移動鏡頭測試", s1: "極速導航啟動", s2: "偵測開始", d: "危險！極度靠近，", n: "靠近，", l: "左前方", c: "正前方", r: "右前方", h: "有", td: "極近", tn: "靠近", tf: "較遠", rl: "紅燈，請停下", gl: "綠燈，可通行", ai: "🧠 拍照問 AI：描述前方路況與文字", ana: "🤔 AI 分析中...", nok: "請先輸入 Gemini API Key", lb: { person: "行人", bicycle: "腳踏車", car: "汽車", motorcycle: "機車", bus: "公車", truck: "卡車", "traffic light": "紅綠燈", "fire hydrant": "消防栓", "stop sign": "停車標誌", bench: "長椅", dog: "狗", cat: "貓", backpack: "背包", umbrella: "雨傘", handbag: "手提包", suitcase: "行李箱", bottle: "瓶子", cup: "杯子", chair: "椅子", couch: "沙發", "potted plant": "盆栽", bed: "床", "dining table": "桌子", toilet: "馬桶", tv: "螢幕", laptop: "筆電", door: "門" } },
-  "zh-CN": { t: "⚡ AI 极速导航眼镜", btn: "📷 启动极速视觉导航", load: "⏳ 加载引擎中...", ok: "✅ 导航已启动", s1: "导航启动", s2: "检测开始", d: "危险！极度靠近，", n: "靠近，", l: "左前方", c: "正前方", r: "右前方", h: "有", td: "极近", tn: "靠近", tf: "较远", rl: "红灯，请停下", gl: "绿灯，可通行", ai: "🧠 拍照问 AI：描述前方路况", ana: "🤔 AI 分析中...", nok: "请先输入 API Key", lb: { person: "行人", bicycle: "自行车", car: "汽车", motorcycle: "摩托车", bus: "公交车", truck: "卡车", "traffic light": "红绿灯", "fire hydrant": "消防栓", "stop sign": "停车标志", bench: "长椅", dog: "狗", cat: "猫", backpack: "背包", umbrella: "雨伞", handbag: "手提包", suitcase: "行李箱", bottle: "瓶子", cup: "杯子", chair: "椅子", couch: "沙发", "potted plant": "盆栽", bed: "床", "dining table": "桌子", toilet: "马桶", tv: "屏幕", laptop: "笔记本", door: "门" } },
+  "zh-TW": { t: "⚡ AI 極速導航眼鏡", btn: "📷 啟動極速視覺導航", load: "⏳ 載入 AI 引擎中（約3秒）...", ok: "✅ 導航已啟動：請將鏡頭對準人、杯子或手機測試", s1: "極速導航啟動", s2: "偵測開始", d: "危險！極度靠近，", n: "靠近，", l: "左前方", c: "正前方", r: "右前方", h: "有", td: "極近", tn: "靠近", tf: "較遠", rl: "紅燈，請停下", gl: "綠燈，可通行", ai: "🧠 拍照問 AI：描述前方路況與文字", ana: "🤔 AI 分析中...", nok: "請先輸入 Gemini API Key", lb: { person: "行人", bicycle: "腳踏車", car: "汽車", motorcycle: "機車", bus: "公車", truck: "卡車", "traffic light": "紅綠燈", "fire hydrant": "消防栓", "stop sign": "停車標誌", bench: "長椅", dog: "狗", cat: "貓", backpack: "背包", umbrella: "雨傘", handbag: "手提包", suitcase: "行李箱", bottle: "瓶子", cup: "杯子", chair: "椅子", couch: "沙發", "potted plant": "盆栽", bed: "床", "dining table": "桌子", toilet: "馬桶", tv: "螢幕", laptop: "筆電", mouse: "滑鼠", keyboard: "鍵盤", "cell phone": "手機", book: "書本", clock: "時鐘", scissors: "剪刀", door: "門" } },
+  "zh-CN": { t: "⚡ AI 极速导航眼镜", btn: "📷 启动极速视觉导航", load: "⏳ 加载引擎中...", ok: "✅ 导航已启动", s1: "导航启动", s2: "检测开始", d: "危险！极度靠近，", n: "靠近，", l: "左前方", c: "正前方", r: "右前方", h: "有", td: "极近", tn: "靠近", tf: "较远", rl: "红灯，请停下", gl: "绿灯，可通行", ai: "🧠 拍照问 AI：描述前方路况", ana: "🤔 AI 分析中...", nok: "请先输入 API Key", lb: { person: "行人", bicycle: "自行车", car: "汽车", motorcycle: "摩托车", bus: "公交车", truck: "卡车", "traffic light": "红绿灯", "fire hydrant": "消防栓", "stop sign": "停车标志", bench: "长椅", dog: "狗", cat: "猫", backpack: "背包", umbrella: "雨伞", handbag: "手提包", suitcase: "行李箱", bottle: "瓶子", cup: "杯子", chair: "椅子", couch: "沙发", "potted plant": "盆栽", bed: "床", "dining table": "桌子", toilet: "马桶", tv: "屏幕", laptop: "笔记本", "cell phone": "手机", book: "书本", door: "门" } },
   "en-US": { t: "⚡ AI Turbo Glasses", btn: "📷 Start Navigation", load: "⏳ Loading Engine...", ok: "✅ Active", s1: "Starting", s2: "Active", d: "Danger! Very close, ", n: "Close, ", l: "Left, ", c: "Ahead, ", r: "Right, ", h: "", td: "CLOSE", tn: "NEAR", tf: "FAR", rl: "Red light, stop", gl: "Green light", ai: "🧠 Ask AI: Describe Scene", ana: "🤔 Analyzing...", nok: "Enter API Key first", lb: {} }
 };
 
@@ -58,34 +66,40 @@ function lightColor(el, box) {
 }
 
 async function loop() {
-  const t0 = performance.now();
-  const preds = await model.detect(v, 5, 0.52);
-  const dt = Math.round(performance.now() - t0);
-  ctx.clearRect(0, 0, c.width, c.height);
-  const x = T[lang], area = c.width * c.height;
-  let top = null, hi = 0;
-
-  preds.forEach(p => {
-    const [bx, by, bw, bh] = p.bbox, rat = (bw * bh) / area, rx = (bx + bw / 2) / c.width;
-    let pos = rx < 0.35 ? x.l : rx > 0.65 ? x.r : x.c, u = 0, tag = x.tf, col = "#00e676";
-    if (rat > 0.22) { u = 2; tag = x.td; col = "#ff1744"; }
-    else if (rat > 0.08) { u = 1; tag = x.tn; col = "#ffea00"; }
-    const nm = x.lb[p.class] || p.class;
-    let ex = "";
-    if (p.class === "traffic light") {
-      const lc = lightColor(v, p.bbox);
-      if (lc === "red") { ex = "，" + x.rl; u = Math.max(u, 2); col = "#ff1744"; }
-      else if (lc === "green") { ex = "，" + x.gl; u = Math.max(u, 1); }
+  if (v.readyState >= 2) {
+    if (c.width !== v.videoWidth || c.height !== v.videoHeight) {
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
     }
-    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.strokeRect(bx, by, bw, bh);
-    ctx.fillStyle = col; const txt = `${nm} [${tag}]`; ctx.font = "bold 16px sans-serif";
-    ctx.fillRect(bx, Math.max(0, by - 24), ctx.measureText(txt).width + 10, 24);
-    ctx.fillStyle = "#000"; ctx.fillText(txt, bx + 5, Math.max(17, by - 6));
-    if (u > hi) { hi = u; top = `${u === 2 ? x.d : x.n}${pos}${x.h}${nm}${ex}`; }
-  });
+    const t0 = performance.now();
+    const preds = await model.detect(v, 6, 0.35);
+    const dt = Math.round(performance.now() - t0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    const x = T[lang], area = c.width * c.height;
+    let top = null, hi = 0;
 
-  if (top) { st.innerText = top; speak(top, hi); }
-  pf.innerText = `推論耗時：${dt} ms | 偵測物件：${preds.length} 個`;
+    preds.forEach(p => {
+      const [bx, by, bw, bh] = p.bbox, rat = (bw * bh) / area, rx = (bx + bw / 2) / c.width;
+      let pos = rx < 0.35 ? x.l : rx > 0.65 ? x.r : x.c, u = 0, tag = x.tf, col = "#00e676";
+      if (rat > 0.22) { u = 2; tag = x.td; col = "#ff1744"; }
+      else if (rat > 0.08) { u = 1; tag = x.tn; col = "#ffea00"; }
+      const nm = x.lb[p.class] || p.class;
+      let ex = "";
+      if (p.class === "traffic light") {
+        const lc = lightColor(v, p.bbox);
+        if (lc === "red") { ex = "，" + x.rl; u = Math.max(u, 2); col = "#ff1744"; }
+        else if (lc === "green") { ex = "，" + x.gl; u = Math.max(u, 1); }
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = col; const txt = `${nm} [${tag}]`; ctx.font = "bold 18px sans-serif";
+      ctx.fillRect(bx, Math.max(0, by - 26), ctx.measureText(txt).width + 12, 26);
+      ctx.fillStyle = "#000"; ctx.fillText(txt, bx + 6, Math.max(19, by - 6));
+      if (u > hi) { hi = u; top = `${u === 2 ? x.d : x.n}${pos}${x.h}${nm}${ex}`; }
+    });
+
+    if (top) { st.innerText = top; speak(top, hi); }
+    pf.innerText = `推論耗時：${dt} ms | 偵測物件：${preds.length} 個`;
+  }
   requestAnimationFrame(loop);
 }
 
@@ -95,15 +109,23 @@ btn.onclick = async () => {
     const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     v.srcObject = s;
     await new Promise(r => { v.onloadedmetadata = () => { v.play(); c.width = v.videoWidth; c.height = v.videoHeight; r(); }; });
-    await loadLib("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGVuc29yZmxvdy90ZmpzQDQubWluLmpz");
-    await loadLib("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGVuc29yZmxvdy1tb2RlbHMvY29jby1zc2RAbWluLmpz");
+
+    await loadLibWithFallback(
+      "aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGVuc29yZmxvdy90ZmpzQDQubWluLmpz",
+      "aHR0cHM6Ly91bnBrZy5jb20vQHRlbnNvcmZsb3cvdGZqc0A0Lm1pbi5qcw=="
+    );
+    await loadLibWithFallback(
+      "aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGVuc29yZmxvdy1tb2RlbHMvY29jby1zc2RAbWluLmpz",
+      "aHR0cHM6Ly91bnBrZy5jb20vQHRlbnNvcmZsb3ctbW9kZWxzL2NvY28tc3NkQG1pbi5qcw=="
+    );
+
     await tf.ready();
     model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
     btn.style.display = "none"; document.getElementById("bottom").style.display = "flex";
     st.innerText = x.ok; speak(x.s2, 1, true);
     loop();
   } catch (e) {
-    btn.disabled = false; btn.innerText = x.btn; st.innerText = "❌ 失敗：" + e.message;
+    btn.disabled = false; btn.innerText = x.btn; st.innerText = "❌ 失敗：" + (e.message || "模型下載逾時，請重新點擊");
   }
 };
 
