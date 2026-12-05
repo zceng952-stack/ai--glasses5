@@ -9,7 +9,7 @@
     body { margin: 0; overflow: hidden; background: #000; font-family: sans-serif; color: #fff; }
     #container { position: relative; width: 100vw; height: 100vh; }
     video, canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
-    #ui { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; background: rgba(10, 15, 20, 0.85); padding: 14px; border-radius: 14px; border: 1px solid #00e676; }
+    #ui { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; background: rgba(10, 15, 20, 0.88); padding: 14px; border-radius: 14px; border: 1px solid #00e676; }
     .row { display: flex; justify-content: space-between; align-items: center; }
     .title { font-size: 16px; font-weight: bold; color: #00e676; }
     select { background: #1e272e; color: #fff; border: 1px solid #00e676; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
@@ -17,9 +17,6 @@
     button:disabled { background: #555; color: #aaa; }
     #status { font-size: 15px; font-weight: bold; color: #a7ffeb; margin-top: 10px; line-height: 1.4; }
     #perf { font-size: 12px; color: #90a4ae; margin-top: 4px; }
-    #bottom { position: fixed; bottom: 16px; left: 12px; right: 12px; z-index: 10; display: none; flex-direction: column; gap: 8px; }
-    .aibtn { background: #00b0ff; color: #fff; margin-top: 0; }
-    input { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #444; background: rgba(0,0,0,0.85); color: #fff; }
   </style>
 </head>
 <body>
@@ -29,42 +26,146 @@
   </div>
   <div id="ui">
     <div class="row">
-      <div class="title" id="t">⚡ AI 極速導航眼鏡</div>
+      <div class="title" id="t">⚡ AI 極速導航眼鏡 (v4)</div>
       <select id="lang">
         <option value="zh-TW">繁體中文</option>
-        <option value="zh-CN">简体中文</option>
         <option value="en-US">English</option>
       </select>
     </div>
     <button id="btn">📷 啟動極速視覺導航</button>
-    <div id="status">⏳ 正在準備 AI 視覺引擎，請稍候 2 秒...</div>
-    <div id="perf">效能監控：初始化中</div>
+    <div id="status">步驟 1：請點擊綠色按鈕開啟相機</div>
+    <div id="perf">版本檢查：v4 已載入</div>
   </div>
-  <div id="bottom">
-    <input type="password" id="key" placeholder="選填：貼上 Gemini API Key 啟用 AI 識字" />
-    <button class="aibtn" id="aiBtn">🧠 拍照問 AI：描述前方路況與文字</button>
-  </div>
+
   <script>
-    (function() {
-      const st = document.getElementById("status");
-      const base = String.fromCharCode(104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47);
-      const s1 = document.createElement("script");
-      s1.src = base + "@tensorflow/tfjs@4.17.0/dist/tf.min.js";
-      s1.onerror = () => { st.innerText = "❌ 引擎 1 載入受阻，請確認網路未封鎖 jsdelivr"; };
-      s1.onload = function() {
-        const s2 = document.createElement("script");
-        s2.src = base + "@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js";
-        s2.onerror = () => { st.innerText = "❌ 引擎 2 載入受阻，請重新整理"; };
-        s2.onload = function() {
-          st.innerText = "✅ 引擎就緒！請調高音量，點擊綠色按鈕啟動鏡頭。";
-          const s3 = document.createElement("script");
-          s3.src = "app.js?v=" + Date.now();
-          document.body.appendChild(s3);
-        };
-        document.head.appendChild(s2);
-      };
-      document.head.appendChild(s1);
-    })();
+    const btn = document.getElementById("btn");
+    const st = document.getElementById("status");
+    const pf = document.getElementById("perf");
+    const v = document.getElementById("v");
+    const c = document.getElementById("c");
+    const ctx = c.getContext("2d");
+
+    const LABELS = {
+      person: "行人", bicycle: "腳踏車", car: "汽車", motorcycle: "機車",
+      bus: "公車", truck: "卡車", "traffic light": "紅綠燈",
+      dog: "狗", cat: "貓", backpack: "背包", umbrella: "雨傘",
+      bottle: "瓶子", cup: "杯子", chair: "椅子", couch: "沙發",
+      "potted plant": "盆栽", bed: "床", "dining table": "桌子",
+      tv: "螢幕", laptop: "筆電", mouse: "滑鼠", keyboard: "鍵盤",
+      "cell phone": "手機", book: "書本", door: "門"
+    };
+
+    let lastSpeak = 0;
+    function speak(txt) {
+      if (Date.now() - lastSpeak < 2200) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = document.getElementById("lang").value;
+      u.rate = 1.15;
+      speechSynthesis.speak(u);
+      lastSpeak = Date.now();
+    }
+
+    function injectScript(url) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function loadEngine() {
+      const h1 = String.fromCharCode(104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47);
+      const h2 = String.fromCharCode(104,116,116,112,115,58,47,47,117,110,112,107,103,46,99,111,109,47);
+      const p1 = "@tensorflow/tfjs@4.17.0/dist/tf.min.js";
+      const p2 = "@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js";
+
+      try {
+        await injectScript(h1 + p1);
+      } catch (e) {
+        st.innerText = "⏳ 主線繁忙，自動切換備援線路 1...";
+        await injectScript(h2 + p1);
+      }
+
+      try {
+        await injectScript(h1 + p2);
+      } catch (e) {
+        st.innerText = "⏳ 主線繁忙，自動切換備援線路 2...";
+        await injectScript(h2 + p2);
+      }
+    }
+
+    btn.onclick = async () => {
+      btn.disabled = true;
+      st.innerText = "步驟 2：正在開啟相機鏡頭...";
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        v.srcObject = stream;
+        await new Promise(r => { v.onloadedmetadata = () => { v.play(); r(); }; });
+
+        st.innerText = "步驟 3：相機已開啟！正在下載 AI 視覺大腦（約 3～5 秒）...";
+        await loadEngine();
+
+        st.innerText = "步驟 4：正在初始化神經網路模型...";
+        await tf.ready();
+        const model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
+
+        btn.style.display = "none";
+        st.innerText = "✅ 導航已啟動：請將鏡頭對準人、杯子、手機或椅子";
+        speak("導航已啟動");
+
+        async function detect() {
+          if (v.readyState >= 2) {
+            c.width = v.videoWidth;
+            c.height = v.videoHeight;
+            const t0 = performance.now();
+            const preds = await model.detect(v, 5, 0.35);
+            const dt = Math.round(performance.now() - t0);
+            ctx.clearRect(0, 0, c.width, c.height);
+
+            let alertMsg = "";
+            preds.forEach(p => {
+              const [x, y, w, h] = p.bbox;
+              const ratio = (w * h) / (c.width * c.height);
+              const cx = (x + w / 2) / c.width;
+              const pos = cx < 0.35 ? "左前方" : cx > 0.65 ? "右前方" : "正前方";
+              const name = LABELS[p.class] || p.class;
+              const isDanger = ratio > 0.2;
+              const color = isDanger ? "#ff1744" : "#00e676";
+
+              ctx.strokeStyle = color;
+              ctx.lineWidth = 4;
+              ctx.strokeRect(x, y, w, h);
+              ctx.fillStyle = color;
+              ctx.font = "bold 18px sans-serif";
+              ctx.fillRect(x, Math.max(0, y - 26), ctx.measureText(name).width + 16, 26);
+              ctx.fillStyle = "#000";
+              ctx.fillText(name, x + 8, Math.max(19, y - 6));
+
+              if (!alertMsg) {
+                alertMsg = (isDanger ? "危險！極度靠近，" : "") + pos + "有" + name;
+              }
+            });
+
+            if (alertMsg) {
+              st.innerText = alertMsg;
+              speak(alertMsg);
+            }
+            pf.innerText = `推論耗時：${dt} ms | 偵測物件：${preds.length} 個`;
+          }
+          requestAnimationFrame(detect);
+        }
+        detect();
+      } catch (err) {
+        btn.disabled = false;
+        st.innerText = "❌ 發生錯誤：" + (err.message || err);
+      }
+    };
   </script>
 </body>
 </html>
